@@ -1,38 +1,37 @@
 #!/bin/bash
 # =========================
-# Установка Hyprland с полной конфигурацией для двух мониторов
+# Надежная установка Hyprland для Arch Linux
 # =========================
 
-echo "Обновление системы..."
+set -e
+
+echo "1️⃣ Обновление системы..."
 sudo pacman -Syu --noconfirm
 
-echo "Установка основных зависимостей..."
+echo "2️⃣ Установка yay (если нет)..."
+if ! command -v yay &> /dev/null; then
+    sudo pacman -S --needed git base-devel --noconfirm
+    git clone https://aur.archlinux.org/yay.git
+    cd yay
+    makepkg -si --noconfirm
+    cd ..
+    rm -rf yay
+fi
+
+echo "3️⃣ Установка основных пакетов..."
 sudo pacman -S --noconfirm wayland wayland-protocols wlroots xorg-xwayland \
 mesa vulkan-icd-loader vulkan-tools libva lib32-mesa lib32-vulkan-intel \
 xdg-desktop-portal-hyprland pipewire pipewire-pulse pipewire-alsa pipewire-jack \
-networkmanager network-manager-applet polkit-kde-agent
+networkmanager network-manager-applet polkit-kde-agent kitty alacritty rofi \
+swaylock swayidle picom hyprpaper pavucontrol ffmpeg gst-libav gst-plugins-good \
+gst-plugins-bad gst-plugins-ugly gst-plugins-base vlc mpv \
+steam wine lutris winetricks gamemode brave protonvpn-cli signal-desktop \
+telegram-desktop discord
 
-echo "Установка терминалов и лаунчеров..."
-sudo pacman -S --noconfirm kitty alacritty rofi
+echo "4️⃣ Установка Hyprland Nightly из AUR..."
+yay -S --noconfirm hyprland-git heroiclite-bin
 
-echo "Установка блокировки экрана, idle и фоновых сервисов..."
-sudo pacman -S --noconfirm swaylock swayidle picom hyprpaper
-
-echo "Установка медиа и звука..."
-sudo pacman -S --noconfirm pavucontrol ffmpeg gst-libav gst-plugins-good \
-gst-plugins-bad gst-plugins-ugly gst-plugins-base vlc mpv
-
-echo "Установка браузеров, VPN и мессенджеров..."
-sudo pacman -S --noconfirm brave protonvpn-cli signal-desktop telegram-desktop discord
-
-echo "Установка игровых клиентов и совместимости с Windows..."
-sudo pacman -S --noconfirm steam wine lutris winetricks gamemode heroiclite-bin
-
-echo "Установка Hyprland Nightly через AUR..."
-yay -S --noconfirm hyprland-git
-
-# === Создание файла сессии ===
-echo "Создание сессии для дисплейного менеджера..."
+echo "5️⃣ Создание файла сессии для дисплейного менеджера..."
 sudo tee /usr/share/wayland-sessions/hyprland.desktop > /dev/null <<EOL
 [Desktop Entry]
 Name=Hyperland
@@ -42,20 +41,16 @@ Type=Application
 DesktopNames=Hyprland
 EOL
 
-# === Создание папки конфигурации и конфига ===
-echo "Создание конфигурации Hyprland..."
+echo "6️⃣ Создание конфигурации Hyprland..."
 mkdir -p ~/.config/hypr
+mkdir -p ~/Pictures/wallpapers
 
 tee ~/.config/hypr/hyprland.conf > /dev/null <<EOL
-# =====================
-# Hyprland конфиг под двух мониторов и игры
-# =====================
+# Hyprland конфиг
 
-# Мониторы
 monitor=eDP-1, 1920x1080@60, 0,0
 monitor=HDMI-A-1, 1920x1080@144, 1920,0
 
-# Общие настройки
 general {
     focus_follows_mouse=yes
     border_size=2
@@ -66,7 +61,6 @@ general {
     wm_name=Hyprland
 }
 
-# Горячие клавиши
 bind=SUPER+RETURN, exec, kitty
 bind=SUPER+SHIFT+RETURN, exec, alacritty
 bind=SUPER+D, exec, rofi -show drun
@@ -89,7 +83,6 @@ bind=SUPER+3, workspace 3
 bind=SUPER+4, workspace 4
 bind=SUPER+5, workspace 5
 
-# Цвета окон (темная тема)
 colors {
     active_border=0xFF00FF
     inactive_border=0x444444
@@ -97,7 +90,6 @@ colors {
     foreground=0xFFFFFF
 }
 
-# Прозрачность и тени
 decoration {
     blur=10
     shadow=yes
@@ -105,28 +97,29 @@ decoration {
     shadow_opacity=0.35
 }
 
-# Автостарт приложений
+# Автозапуск приложений
 exec-once=nm-applet
-exec-once=pipewire
-exec-once=pipewire-pulse
-exec-once=picom
-exec-once=hyprpaper --wallpaper ~/Pictures/wallpapers/ --mode dynamic
-exec-once=protonvpn c --fastest
-exec-once=brave
-exec-once=discord
-exec-once=signal-desktop
-exec-once=telegram-desktop
+exec-once=pipewire &
+exec-once=pipewire-pulse &
+exec-once=picom &
+exec-once=hyprpaper --wallpaper ~/Pictures/wallpapers/ --mode dynamic &
 
-# Поведение окон
+# ProtonVPN запускается вручную после авторизации
+# exec-once=protonvpn c --fastest
+
+exec-once=brave &
+exec-once=discord &
+exec-once=signal-desktop &
+exec-once=telegram-desktop &
+
 windowrules {
     new_window_center=yes
     floating_apps=discord,telegram-desktop,signal-desktop
 }
 
-# Игровая оптимизация
-exec-once=gamemoderun
-exec-once=winetricks settings fontsmooth=rgb
+exec-once=gamemoderun &
+exec-once=winetricks settings fontsmooth=rgb &
 EOL
 
-echo "Установка и конфигурация Hyperland завершены!"
-echo "Перезагрузи систему и выбери сессию Hyprland в дисплейном менеджере."
+echo "✅ Установка и конфигурация Hyprland завершены!"
+echo "Перезагрузи систему и выбери сессию Hyprland."
